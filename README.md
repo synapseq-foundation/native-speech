@@ -1,12 +1,11 @@
 # native-speech
 
-Text-to-speech to in-memory PCM for Go, using the operating system's own voices. No cgo, no external processes, no temporary files.
+[![Go Reference](https://pkg.go.dev/badge/github.com/synapseq-foundation/native-speech.svg)](https://pkg.go.dev/github.com/synapseq-foundation/native-speech)
+[![Version](https://img.shields.io/github/v/tag/synapseq-foundation/native-speech?sort=semver)](https://github.com/synapseq-foundation/native-speech/tags)
+![macOS](https://img.shields.io/badge/macOS-supported-000000?logo=apple&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-supported-0078D4?logo=windows&logoColor=white)
 
-| Platform | Engine |
-|----------|--------|
-| macOS | AVFoundation (`AVSpeechSynthesizer`) |
-| Windows | SAPI 5 |
-| Linux and others | not supported (`ErrUnsupported`) |
+Text-to-speech to in-memory PCM for Go, using the operating system's own voices. No cgo, no external processes, no temporary files.
 
 ## Install
 
