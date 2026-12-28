@@ -9,6 +9,7 @@ package nativespeech
 import (
 	"context"
 	"errors"
+	"math"
 	"sync"
 	"testing"
 	"time"
@@ -63,6 +64,51 @@ func TestSynthesize(t *testing.T) {
 	}
 	if p := peak(pcm.Samples); p < 1000 {
 		t.Fatalf("audio is near silent, peak %d", p)
+	}
+}
+
+func TestSynthesizePostProcessing(t *testing.T) {
+	requireEngine(t)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+
+	const leading, trailing = 50 * time.Millisecond, 75 * time.Millisecond
+	pcm, err := Synthesize(ctx, Request{
+		Text:            phrase,
+		LeadingSilence:  leading,
+		TrailingSilence: trailing,
+		PostProcessing: PostProcessing{
+			Warmth:              25,
+			Softness:            30,
+			DeEsser:             20,
+			PitchShiftSemitones: 0.5,
+			Compression:         20,
+			Fade:                20 * time.Millisecond,
+			Normalize:           true,
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pcm.SampleRate <= 0 || pcm.Channels <= 0 || len(pcm.Samples) == 0 {
+		t.Fatalf("invalid processed PCM: %+v", pcm)
+	}
+	wantPeak := int(math.Round(normalizedPeak * 32768))
+	if p := int(peak(pcm.Samples)); p < wantPeak-2 || p > wantPeak+2 {
+		t.Fatalf("normalized peak = %d, want %d (-1 dBFS)", p, wantPeak)
+	}
+
+	leadingSamples := int(leading*time.Duration(pcm.SampleRate)/time.Second) * pcm.Channels
+	trailingSamples := int(trailing*time.Duration(pcm.SampleRate)/time.Second) * pcm.Channels
+	if peak(pcm.Samples[:leadingSamples]) != 0 || peak(pcm.Samples[len(pcm.Samples)-trailingSamples:]) != 0 {
+		t.Fatal("package-added silence was changed by post-processing")
+	}
+	if peak(pcm.Samples[leadingSamples:leadingSamples+pcm.Channels]) != 0 {
+		t.Fatal("fade-in did not reach silence at the start of the speech")
+	}
+	lastSpeechFrame := len(pcm.Samples) - trailingSamples - pcm.Channels
+	if peak(pcm.Samples[lastSpeechFrame:lastSpeechFrame+pcm.Channels]) != 0 {
+		t.Fatal("fade-out did not reach silence at the end of the speech")
 	}
 }
 

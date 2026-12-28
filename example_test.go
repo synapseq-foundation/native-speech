@@ -44,6 +44,14 @@ func ExampleSynthesize() {
 		Text:  "You are entering a deep state of relaxation.",
 		Voice: "Samantha", // ID or name; empty selects the system default
 		Speed: 0.9,        // multiplier within [MinSpeed, MaxSpeed]
+		PostProcessing: nativespeech.PostProcessing{
+			Warmth:      25,
+			Softness:    30,
+			DeEsser:     20,
+			Compression: 20,
+			Fade:        500 * time.Millisecond,
+			Normalize:   true,
+		},
 	})
 	var notFound *nativespeech.VoiceNotFoundError
 	if errors.As(err, &notFound) {
