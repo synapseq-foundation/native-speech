@@ -88,3 +88,17 @@ func TestSAPIVolume(t *testing.T) {
 		}
 	}
 }
+
+func TestEspeakMappings(t *testing.T) {
+	for _, tt := range []struct {
+		got, want int32
+	}{
+		{espeakRate(0.5), 88}, {espeakRate(1), 175}, {espeakRate(2), 350}, {espeakRate(9), 450},
+		{espeakPitch(0.5), 0}, {espeakPitch(1), 50}, {espeakPitch(2), 100},
+		{espeakVolume(0.001), 1}, {espeakVolume(0.5), 50}, {espeakVolume(1), 100},
+	} {
+		if tt.got != tt.want {
+			t.Errorf("got %d, want %d", tt.got, tt.want)
+		}
+	}
+}

@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-//go:build darwin || windows
+//go:build darwin || windows || linux
 
 package nativespeech
 
@@ -14,9 +14,18 @@ import (
 	"time"
 )
 
+// requireEngine skips when no engine is installed (Linux without espeak-ng).
+func requireEngine(t *testing.T) {
+	t.Helper()
+	if !Supported() {
+		t.Skip("no speech engine installed")
+	}
+}
+
 const phrase = "You are entering a deep and calm state of relaxation."
 
 func TestVoices(t *testing.T) {
+	requireEngine(t)
 	voices, err := Voices()
 	if err != nil {
 		t.Fatal(err)
@@ -41,6 +50,7 @@ func TestVoices(t *testing.T) {
 }
 
 func TestSynthesize(t *testing.T) {
+	requireEngine(t)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	pcm, err := Synthesize(ctx, Request{Text: phrase})
@@ -57,6 +67,7 @@ func TestSynthesize(t *testing.T) {
 }
 
 func TestSynthesizeSpeedChangesDuration(t *testing.T) {
+	requireEngine(t)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	slow, err := Synthesize(ctx, Request{Text: phrase, Speed: 0.75})
@@ -81,6 +92,7 @@ func peak(samples []int16) int16 {
 }
 
 func TestSynthesizeVolume(t *testing.T) {
+	requireEngine(t)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	full, err := Synthesize(ctx, Request{Text: phrase})
@@ -97,6 +109,7 @@ func TestSynthesizeVolume(t *testing.T) {
 }
 
 func TestSynthesizePitch(t *testing.T) {
+	requireEngine(t)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	for _, pitch := range []float64{MinPitch, MaxPitch} {
@@ -107,6 +120,7 @@ func TestSynthesizePitch(t *testing.T) {
 }
 
 func TestSynthesizeSilence(t *testing.T) {
+	requireEngine(t)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	plain, err := Synthesize(ctx, Request{Text: phrase})
@@ -127,6 +141,7 @@ func TestSynthesizeSilence(t *testing.T) {
 }
 
 func TestSynthesizeUnknownVoice(t *testing.T) {
+	requireEngine(t)
 	_, err := Synthesize(context.Background(), Request{Text: phrase, Voice: "no-such-voice-xyz"})
 	if !errors.Is(err, ErrVoiceNotFound) {
 		t.Fatalf("want ErrVoiceNotFound, got %v", err)
@@ -134,6 +149,7 @@ func TestSynthesizeUnknownVoice(t *testing.T) {
 }
 
 func TestSynthesizeCanceled(t *testing.T) {
+	requireEngine(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if _, err := Synthesize(ctx, Request{Text: phrase}); !errors.Is(err, context.Canceled) {
@@ -149,6 +165,7 @@ func TestSynthesizeCanceled(t *testing.T) {
 }
 
 func TestSynthesizeConcurrent(t *testing.T) {
+	requireEngine(t)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	var wg sync.WaitGroup
